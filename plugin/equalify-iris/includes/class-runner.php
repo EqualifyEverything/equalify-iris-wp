@@ -66,6 +66,9 @@ class Equalify_Iris_Runner {
 	/** Network option: every site that may have 0.2.x tagged copies to move has been made due. */
 	const MOVING = 'equalify_iris_moving';
 
+	/** Network option: when the job last asked Iris how many pages it will tag. */
+	const LIMITS_CHECKED = 'equalify_iris_limits_checked';
+
 	/** Seconds one site gets to read content before the run moves on. */
 	const SLICE = 20;
 
@@ -270,6 +273,7 @@ class Equalify_Iris_Runner {
 			update_site_option( self::LAST_RUN, time() );
 			self::forget_stale_sessions();
 			self::wake_for_moving();
+			self::check_page_limit();
 
 			$seen = array();
 
@@ -313,6 +317,7 @@ class Equalify_Iris_Runner {
 			++$done['sites'];
 
 			self::set_due( $site_id, Equalify_Iris_Tagger::next_due() );
+			Equalify_Iris_Progress::save();
 		} catch ( Throwable $e ) {
 			// One site's broken content or plugin must not stop the rest of the
 			// network: it would stay first in line and fail again every run.
@@ -521,6 +526,28 @@ class Equalify_Iris_Runner {
 		if ( ! get_site_option( self::MOVING ) ) {
 			self::wake_all( self::USED );
 			update_site_option( self::MOVING, 1 );
+		}
+	}
+
+	/**
+	 * Once an hour, ask Iris how many pages it will tag. When the number changes,
+	 * every site that used the plugin is made due, and tries again the PDFs Iris
+	 * refused for being too long that now fit. Nothing here assumes what the
+	 * number is, so it follows Iris whenever its limit moves.
+	 */
+	private static function check_page_limit(): void {
+		if ( (int) get_site_option( self::LIMITS_CHECKED, 0 ) > time() - HOUR_IN_SECONDS ) {
+			return;
+		}
+
+		update_site_option( self::LIMITS_CHECKED, time() );
+
+		$limits = Equalify_Iris_API_Client::limits();
+		$pages  = is_array( $limits ) ? (int) ( $limits['pdf']['max_pages'] ?? $limits['max_pages'] ?? 0 ) : 0;
+
+		if ( $pages > 0 && Equalify_Iris_Settings::max_pages() !== $pages ) {
+			Equalify_Iris_Settings::set_max_pages( $pages );
+			self::wake_all( Equalify_Iris_Settings::network_auto() ? '' : self::USED );
 		}
 	}
 

@@ -60,12 +60,14 @@ Every pull request gets the same checks and a review: see [CI.md](CI.md).
 | You want to change… | Go to |
 | --- | --- |
 | A setting, or whether it is per site or per network | `includes/class-settings.php` |
-| The size limit | `MAX_FILE_BYTES` in `includes/class-settings.php`. The page limit is Iris's own; it answers a longer PDF with a `400` at upload. |
+| The size limit | `MAX_FILE_BYTES` in `includes/class-settings.php`. The page limit is Iris's own; it answers a longer PDF with a `400` at upload, and PDFs it refused are tried again when it raises the limit. |
 | Any request to Iris, or which errors are permanent | `includes/class-api-client.php` |
 | Which sites a run visits, how long it lasts, how many PDFs are at Iris | `includes/class-runner.php` |
 | What one site's turn does | `includes/class-tagger.php` |
 | What counts as a public PDF, or where links are looked for | `includes/class-discovery.php` |
 | Which links are switched | `includes/class-links.php` |
+| What the progress API says, or when counts are saved | `includes/class-progress.php` |
+| How Iris's page limit is followed | `check_page_limit()` in `includes/class-runner.php`, `retry_too_long()` in `includes/class-tagger.php` |
 | The screens, their actions, or the notice | `admin/class-admin.php` |
 | The list's columns, or a warning's wording | `admin/class-list-table.php` |
 | What the media library says about a PDF | `admin/class-media.php` |

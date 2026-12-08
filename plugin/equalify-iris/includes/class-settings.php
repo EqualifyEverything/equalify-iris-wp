@@ -140,6 +140,28 @@ class Equalify_Iris_Settings {
 		self::clear_refused();
 	}
 
+	/**
+	 * The most pages Iris said it will tag, the last time the job asked. 0 until
+	 * it has asked. When it goes up, PDFs refused for being too long are tried
+	 * again (see Equalify_Iris_Tagger::retry_too_long()).
+	 */
+	public static function max_pages(): int {
+		return (int) get_site_option( self::PREFIX . 'max_pages', 0 );
+	}
+
+	public static function set_max_pages( int $pages ): void {
+		update_site_option( self::PREFIX . 'max_pages', $pages );
+	}
+
+	/** Has a super admin chosen to publish each site's tagging progress? */
+	public static function public_progress(): bool {
+		return (bool) get_site_option( self::PREFIX . 'public_progress', false );
+	}
+
+	public static function set_public_progress( bool $on ): void {
+		update_site_option( self::PREFIX . 'public_progress', $on );
+	}
+
 	/** Has a super admin turned on automatic tagging for every site? */
 	public static function network_auto(): bool {
 		return (bool) get_site_option( self::PREFIX . 'network_auto', false );

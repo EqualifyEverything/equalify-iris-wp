@@ -65,6 +65,9 @@ their layout outside the post content and custom fields, are not seen.
 - **Every site's progress**, searchable: public PDFs, tagged, being tagged, and failed, with a link
   to each site's list, a button to tag a site's untagged PDFs, and **Look for PDFs** for a site
   that has not been read yet.
+- **Publish tagging progress**, for a dashboard: a public API with the share of public PDFs Iris
+  has tagged, for the network and each site. Off until you turn it on. See
+  [the progress API](docs/HOW-IT-WORKS.md#the-progress-api).
 - The Iris API address, and a shared token if your deployment needs one. The public deployment
   needs none. A token in `wp-config.php` as `EQUALIFY_IRIS_API_TOKEN` takes priority over the
   stored one.
@@ -144,7 +147,8 @@ quicker: a run reads roughly 20 seconds' worth of posts on each site before movi
   originals. The API address must use https.
 - **PDFs over 50 pages or 50 MB are not tagged.** The plugin checks the size before uploading;
   Iris checks the pages the moment the file arrives, before it converts anything or files an
-  issue. Either way the screen says why.
+  issue. Either way the screen says why. When Iris raises its page limit, the PDFs it refused for
+  length are tried again by themselves.
 - **Iris hands back a tagged PDF in a single request that can take minutes.** A run waits as long
   as it has left, about 80 seconds on Pantheon. A PDF Iris takes longer than that over is tried
   three times, then marked as could not be tagged, with the reason. Large or complicated PDFs are

@@ -3,7 +3,7 @@
  * Plugin Name:       Equalify Iris
  * Plugin URI:        https://github.com/EqualifyEverything/equalify-iris-wp
  * Description:       Uses Equalify Iris to add accessibility tags to the PDFs a site's visitors can reach. Puts the tagged version at each PDF's own address.
- * Version:           0.3.1
+ * Version:           0.4.0
  * Requires at least: 6.4
  * Requires PHP:      8.0
  * Author:            Equalify
@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'EQUALIFY_IRIS_VERSION', '0.3.1' );
+define( 'EQUALIFY_IRIS_VERSION', '0.4.0' );
 define( 'EQUALIFY_IRIS_PATH', plugin_dir_path( __FILE__ ) );
 define( 'EQUALIFY_IRIS_FILE', __FILE__ );
 
@@ -38,6 +38,7 @@ require_once EQUALIFY_IRIS_PATH . 'includes/class-pdf-inspector.php';
 require_once EQUALIFY_IRIS_PATH . 'includes/class-discovery.php';
 require_once EQUALIFY_IRIS_PATH . 'includes/class-tagger.php';
 require_once EQUALIFY_IRIS_PATH . 'includes/class-runner.php';
+require_once EQUALIFY_IRIS_PATH . 'includes/class-progress.php';
 require_once EQUALIFY_IRIS_PATH . 'includes/class-links.php';
 require_once EQUALIFY_IRIS_PATH . 'includes/class-plugin.php';
 

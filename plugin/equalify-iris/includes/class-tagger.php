@@ -89,6 +89,16 @@ class Equalify_Iris_Tagger {
 	/** Option: this site has no 0.2.x copies left, so next_due() stops asking. */
 	const MOVED = 'equalify_iris_moved';
 
+	/** Site option: the page limit this site last retried its too-long PDFs for. */
+	const PAGES_SEEN = 'equalify_iris_pages_seen';
+
+	/**
+	 * Iris's sentence when a PDF has too many pages, such as "This PDF has 30
+	 * pages; the maximum supported is 25. Please split it." The first number is
+	 * the PDF's page count.
+	 */
+	const TOO_LONG = '/\b(\d+) pages?\b.*\bmaximum\b/i';
+
 	/** What remove() did. */
 	const RESTORED = 'restored';
 	const REPLACED = 'replaced';
@@ -114,6 +124,10 @@ class Equalify_Iris_Tagger {
 	 */
 	public static function next_due(): int {
 		$at = self::tagging_due();
+
+		if ( self::limit_changed() ) {
+			return time();
+		}
 
 		// Once a site has none, the option says so, and nothing is queried.
 		if ( ! get_option( self::MOVED ) && self::old_copies( 1 ) ) {
@@ -181,6 +195,7 @@ class Equalify_Iris_Tagger {
 
 		delete_post_meta( $attachment_id, self::META_STAGE );
 		wp_cache_delete( 'counts', 'equalify_iris' );
+		Equalify_Iris_Progress::changed();
 	}
 
 	public static function error( int $attachment_id ): string {
@@ -395,6 +410,7 @@ class Equalify_Iris_Tagger {
 			$done['queued'] = self::scan();
 
 			self::move_old_copies( $deadline );
+			$done['queued'] += self::retry_too_long();
 
 			// Iris would not let us in a moment ago, and would say the same again:
 			// nothing changes for any PDF until the settings do, or a while passes.
@@ -414,6 +430,54 @@ class Equalify_Iris_Tagger {
 		}
 
 		return $done;
+	}
+
+	private static function limit_changed(): bool {
+		$max = Equalify_Iris_Settings::max_pages();
+
+		return $max > 0 && (int) get_option( self::PAGES_SEEN, 0 ) !== $max;
+	}
+
+	/**
+	 * Once Iris's page limit has changed: try again the PDFs it refused for having
+	 * too many pages, when they now fit. Their page count is in Iris's own
+	 * sentence, saved as the error, so PDFs refused before this version count too.
+	 *
+	 * @return int How many were queued.
+	 */
+	private static function retry_too_long(): int {
+		global $wpdb;
+
+		if ( ! self::limit_changed() ) {
+			return 0;
+		}
+
+		$max = Equalify_Iris_Settings::max_pages();
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT s.post_id, e.meta_value AS error FROM {$wpdb->postmeta} s
+				JOIN {$wpdb->postmeta} e ON e.post_id = s.post_id AND e.meta_key = %s
+				WHERE s.meta_key = %s AND s.meta_value = %s AND e.meta_value LIKE %s",
+				self::META_ERROR,
+				self::META_STATUS,
+				self::FAILED,
+				'%' . $wpdb->esc_like( 'maximum' ) . '%'
+			)
+		);
+
+		$queued = 0;
+
+		foreach ( (array) $rows as $row ) {
+			if ( preg_match( self::TOO_LONG, (string) $row->error, $m ) && (int) $m[1] <= $max ) {
+				$queued += (int) self::queue( (int) $row->post_id );
+			}
+		}
+
+		update_option( self::PAGES_SEEN, $max, false );
+
+		return $queued;
 	}
 
 	/** Queue public PDFs that were there before automatic tagging was on. */
