@@ -6,7 +6,7 @@
  * read it from a public API without anyone logging in.
  *
  *   GET /wp-json/equalify-iris/v1/progress               the whole network
- *   GET /wp-json/equalify-iris/v1/progress/sites         every site, a page at a time
+ *   GET /wp-json/equalify-iris/v1/progress/sites         every site, 100 at a time (?page=2)
  *   GET /wp-json/equalify-iris/v1/progress/sites/<id>    one site
  *
  * Off until a super admin turns on "Publish tagging progress". While it is off,
@@ -117,8 +117,7 @@ class Equalify_Iris_Progress {
 			$args + array(
 				'callback' => array( __CLASS__, 'sites' ),
 				'args'     => array(
-					'page'     => array( 'type' => 'integer', 'minimum' => 1, 'default' => 1 ),
-					'per_page' => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => self::PER_PAGE, 'default' => self::PER_PAGE ),
+					'page' => array( 'type' => 'integer', 'minimum' => 1, 'default' => 1 ),
 				),
 			)
 		);
@@ -152,7 +151,8 @@ class Equalify_Iris_Progress {
 		}
 
 		$page     = (int) $request['page'];
-		$per_page = (int) $request['per_page'];
+		// One page size, so the pages kept are only ever the ones there are.
+		$per_page = self::PER_PAGE;
 		$counted  = self::kept_totals()['sites_counted'];
 
 		if ( $page > 1 && ( $page - 1 ) * $per_page >= $counted ) {
@@ -161,7 +161,7 @@ class Equalify_Iris_Progress {
 
 		// A site transient, not the object cache: without Redis or Memcached that is
 		// forgotten after every request, and this must not be counted on each one.
-		$key    = "equalify_iris_progress_{$page}_{$per_page}";
+		$key    = "equalify_iris_progress_{$page}";
 		$answer = get_site_transient( $key );
 
 		if ( ! is_array( $answer ) ) {

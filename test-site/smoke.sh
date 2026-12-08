@@ -301,7 +301,7 @@ api="${SITE_URL}/wp-json/equalify-iris/v1/progress"
 wpq eval 'Equalify_Iris_Settings::set_public_progress( false );' >/dev/null
 [ "$(curl -sk -o /dev/null -w '%{http_code}' "$api")" = "404" ] || fail "The progress API answered while it was off."
 
-wpq eval "Equalify_Iris_Settings::set_public_progress( true ); Equalify_Iris_Progress::save(); delete_site_transient( 'equalify_iris_progress' ); delete_site_transient( 'equalify_iris_progress_1_100' );" >/dev/null
+wpq eval "Equalify_Iris_Settings::set_public_progress( true ); Equalify_Iris_Progress::save(); delete_site_transient( 'equalify_iris_progress' ); delete_site_transient( 'equalify_iris_progress_1' );" >/dev/null
 network="$(curl -sk "$api")"
 sites="$(curl -sk "${api}/sites")"
 wpq eval "Equalify_Iris_Settings::set_public_progress( (bool) ${progress_before:-0} );" >/dev/null

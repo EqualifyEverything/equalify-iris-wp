@@ -537,9 +537,10 @@ class Equalify_Iris_Runner {
 	 * is only remembered: nothing that failed could fit it.
 	 */
 	private static function check_page_limit( int $deadline ): void {
-		$wait = min( Equalify_Iris_API_Client::TIMEOUT_STATUS, $deadline - time() - 30 );
+		// A third of what the run has left, so even a 30-second run asks.
+		$wait = min( Equalify_Iris_API_Client::TIMEOUT_STATUS, intdiv( $deadline - time(), 3 ) );
 
-		if ( $wait < 5 || (int) get_site_option( self::LIMITS_CHECKED, 0 ) > time() - HOUR_IN_SECONDS ) {
+		if ( $wait < 3 || (int) get_site_option( self::LIMITS_CHECKED, 0 ) > time() - HOUR_IN_SECONDS ) {
 			return;
 		}
 

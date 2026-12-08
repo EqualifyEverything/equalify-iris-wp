@@ -204,7 +204,7 @@ three answer 404. Nobody needs to log in.
 | Request | Answer |
 | --- | --- |
 | `GET /wp-json/equalify-iris/v1/progress` | `sites`, `sites_counted`, `public_pdfs`, `tagged`, `failed`, `percent_tagged` for the network |
-| `GET /wp-json/equalify-iris/v1/progress/sites?page=1&per_page=100` | `page`, `per_page`, `total`, and `sites`: each with `id`, `url`, `public_pdfs`, `tagged`, `failed`, `percent_tagged`, `counted_at` |
+| `GET /wp-json/equalify-iris/v1/progress/sites?page=1` (100 sites a page) | `page`, `per_page`, `total`, and `sites`: each with `id`, `url`, `public_pdfs`, `tagged`, `failed`, `percent_tagged`, `counted_at` |
 | `GET /wp-json/equalify-iris/v1/progress/sites/<id>` | One site, as above, or 404 if it has no counts |
 
 `percent_tagged` is `null` when there are no public PDFs. A page past the last is a 400. Answers
