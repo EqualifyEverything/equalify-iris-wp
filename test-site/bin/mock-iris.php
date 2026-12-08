@@ -38,7 +38,7 @@ function fail( int $code, string $error, string $message ): void {
 }
 
 if ( '/v1/limits' === $path ) {
-	reply( 200, array( 'max_pages' => 25, 'tagged_pdf' => true ) );
+	reply( 200, array( 'max_pages' => 50, 'tagged_pdf' => true ) );
 }
 
 if ( '/v1/me' === $path ) {
@@ -54,8 +54,8 @@ if ( '/v1/sessions' === $path && 'POST' === $method ) {
 	// uncompressed, so their page objects can simply be counted.
 	$pages = preg_match_all( '#/Type\s*/Page(?![a-zA-Z])#', (string) file_get_contents( $_FILES['images']['tmp_name'] ) );
 
-	if ( $pages > 25 ) {
-		fail( 400, 'invalid_request', "This PDF has {$pages} pages; the maximum supported is 25. Please split it." );
+	if ( $pages > 50 ) {
+		fail( 400, 'invalid_request', "This PDF has {$pages} pages; the maximum supported is 50. Please split it." );
 	}
 
 	$id = bin2hex( random_bytes( 8 ) );

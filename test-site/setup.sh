@@ -7,7 +7,7 @@
 #   - A three-site multisite network, running locally over HTTPS.
 #   - The plugin mounted live from ../plugin/equalify-iris and network-activated.
 #   - Sample PDFs in every site's media library: some linked from published pages,
-#     a 30-page PDF that is too long to tag, and some that are not public (linked
+#     a 60-page PDF that is too long to tag, and some that are not public (linked
 #     only from a draft or a private page, or not linked at all), which the plugin
 #     must never list or send.
 #
@@ -180,7 +180,7 @@ make_pdf "annual-report.pdf"      4  "Annual Accessibility Report"
 make_pdf "meeting-minutes.pdf"    2  "Committee Meeting Minutes"
 make_pdf "research-findings.pdf"  6  "Research Findings 2026"
 make_pdf "reading-list.pdf"       3  "Reading List"
-make_pdf "very-long-manual.pdf"   30 "A Manual Too Long To Convert"
+make_pdf "very-long-manual.pdf"   60 "A Manual Too Long To Convert"
 make_pdf "unpublished-notes.pdf"  2  "Unpublished Notes"
 make_pdf "private-memo.pdf"       1  "Private Memo"
 make_pdf "unlinked-file.pdf"      1  "Nobody Links To This"
@@ -259,13 +259,13 @@ seed_site() {
 		note "\"Linked Twice\" already exists on ${url}."
 	fi
 
-	# --- A 30-page PDF, which should fail with "too long" before it is ever uploaded.
+	# --- A 60-page PDF, which should fail with "too long" before it is ever uploaded.
 	if ! ddev wp post list --post_type=page --field=post_title --url="$url" 2>/dev/null | grep -qxF "A Very Long Manual"; then
 		local long_pdf
 		long_pdf="$(import_pdf "$url" "very-long-manual.pdf")"
 
 		make_page "$url" publish "A Very Long Manual" \
-			"<p><a href=\"${long_pdf}\">A 30-page manual</a>. Equalify Iris stops at 25 pages, so this one cannot be tagged.</p>"
+			"<p><a href=\"${long_pdf}\">A 60-page manual</a>. Equalify Iris stops at 50 pages, so this one cannot be tagged.</p>"
 	else
 		note "\"A Very Long Manual\" already exists on ${url}."
 	fi

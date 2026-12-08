@@ -70,7 +70,7 @@ The reason is shown on the Equalify Iris screen and by `status`.
 
 | Reason | What to do |
 | --- | --- |
-| More than 25 pages | Split it, or leave it. Iris will not tag it. |
+| More than 50 pages | Split it, or leave it. Iris will not tag it. |
 | Larger than 50 MB | Compress it, or leave it. |
 | Encrypted or password protected | Save an unprotected copy and upload that. |
 | A page is too large | Posters and drawings rasterize too large for Iris. Nothing to do. |
@@ -124,7 +124,7 @@ there.
 ## The dashboard notice will not go away
 
 It shows while automatic tagging is off and any public PDF is not tagged, including failed ones.
-Turn on automatic tagging, or tag every PDF in the list. A PDF that will never tag (over 25 pages,
+Turn on automatic tagging, or tag every PDF in the list. A PDF that will never tag (over 50 pages,
 say) keeps it showing until it is replaced or unlinked.
 
 ## Starting over
