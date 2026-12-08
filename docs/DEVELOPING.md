@@ -145,6 +145,8 @@ Match the code that is there:
 | A run longer than the host allows | Pantheon kills PHP at 120 seconds, mid-write. Every Iris request is cut to the run's deadline; a new one must be too. |
 | A new request about a PDF | Session calls go through `blocked()` in the API client, so a staging copy of the database never touches live's sessions. A new one must too. |
 | Reading a link map entry as a path | Entries can end in `?v=<time>`. Build addresses with `Equalify_Iris_Links::url()`. |
+| Iris rewording its too-many-pages sentence | `Tagger::TOO_LONG` reads the page count from it, and needs the count before the word "maximum". If Iris rewords it, nothing refused for length is retried, and nothing says so. Update the pattern with the mock. |
+| Leaving the local site with PDFs queued | It points at the real Iris after `smoke.sh`, and its own cron uploads whatever is queued. A test that queues anything on other sites puts them back, as the page-limit check in `smoke.sh` does. |
 | A checkbox in a settings form | An unchecked box sends nothing. Treat a missing field as off. |
 | `get_error_data()` returning null | `$error->get_error_data()['status']` warns. Use `Equalify_Iris_API_Client::status()`. |
 | Making the kept original an attachment | It would show up in the media library as a second PDF. It is a plain file on purpose. |

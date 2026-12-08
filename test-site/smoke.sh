@@ -100,8 +100,26 @@ page=""
 draft_page=""
 pdf=""
 draft_pdf=""
+too_long=""
 
 cleanup() {
+	# PDFs on any site that the page-limit check below re-queued, back to failed,
+	# before the address is put back: queued, the site's own cron would upload
+	# them to the real Iris.
+	if [ -n "$too_long" ]; then
+		ddev wp eval "
+			foreach ( (array) json_decode( '${too_long}', true ) as \$site => \$pdfs ) {
+				switch_to_blog( (int) \$site );
+				foreach ( \$pdfs as \$id => \$meta ) {
+					foreach ( \$meta as \$key => \$value ) { update_post_meta( (int) \$id, \$key, \$value ); }
+					delete_post_meta( (int) \$id, Equalify_Iris_Tagger::META_SESSION );
+				}
+				Equalify_Iris_Progress::save();
+				restore_current_blog();
+			}
+		" >/dev/null 2>&1 || true
+	fi
+
 	for id in $page $draft_page $pdf $draft_pdf; do
 		ddev wp post delete "$id" --force --quiet >/dev/null 2>&1 || true
 	done
@@ -235,6 +253,63 @@ wpq equalify-iris run | sed 's/^/      /'
 	|| fail "After moving the 0.2.x copy, ${pdf_url} does not serve the tagged version."
 [ "$(wpq eval "echo md5_file( '$(kept_path)' );" | tail -1)" = "$original_md5" ] || fail "After moving the 0.2.x copy, the original was not kept."
 ok "a 0.2.x tagged copy is moved to the PDF's own address"
+
+# ---------------------------------------------------------------------------
+# Iris raises its page limit: a PDF it refused for length is tried again. The
+# mock's /limits says 50; the network is made to remember 1, and the PDF to have
+# been refused at that.
+
+# Every site's PDFs already refused for length, to put back in cleanup().
+# shellcheck disable=SC2016 # PHP, not shell.
+too_long="$(wpq eval '
+	global $wpdb;
+	$all = array();
+	foreach ( get_sites( array( "fields" => "ids", "number" => 0 ) ) as $site ) {
+		switch_to_blog( $site );
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value = %s", Equalify_Iris_Tagger::META_STATUS, Equalify_Iris_Tagger::FAILED ) );
+		foreach ( $ids as $id ) {
+			$error = Equalify_Iris_Tagger::error( (int) $id );
+			if ( preg_match( Equalify_Iris_Tagger::TOO_LONG, $error ) ) {
+				$all[ $site ][ $id ] = array( Equalify_Iris_Tagger::META_STATUS => Equalify_Iris_Tagger::FAILED, Equalify_Iris_Tagger::META_ERROR => $error, Equalify_Iris_Tagger::META_SINCE => get_post_meta( (int) $id, Equalify_Iris_Tagger::META_SINCE, true ) );
+			}
+		}
+		restore_current_blog();
+	}
+	echo wp_json_encode( (object) $all, JSON_HEX_APOS );
+' | tail -1)"
+
+wpq eval "
+	update_post_meta( ${pdf}, Equalify_Iris_Tagger::META_STATUS, Equalify_Iris_Tagger::FAILED );
+	update_post_meta( ${pdf}, Equalify_Iris_Tagger::META_ERROR, 'This PDF has 2 pages; the maximum supported is 1. Please split it.' );
+	Equalify_Iris_Settings::set_max_pages( 1 );
+	update_option( Equalify_Iris_Tagger::PAGES_SEEN, 1, false );
+	delete_site_option( Equalify_Iris_Runner::LIMITS_CHECKED );
+" >/dev/null
+wpq equalify-iris run | sed 's/^/      /'
+[ "$(wpq eval 'echo Equalify_Iris_Settings::max_pages();' | tail -1)" = "50" ] || fail "The run did not read the mock's page limit."
+status="$(wpq eval "echo Equalify_Iris_Tagger::status( ${pdf} );" | tail -1)"
+case "$status" in queued | working | tagged) ;; *) fail "A PDF refused for length was not tried again when the limit rose (status: ${status})." ;; esac
+ok "a PDF refused for length is tried again when Iris raises its limit"
+
+# ---------------------------------------------------------------------------
+# The progress API: 404 while it is off; when on, the network's numbers are the
+# sum of its sites'.
+
+progress_before="$(wpq eval 'echo (int) Equalify_Iris_Settings::public_progress();' | tail -1)"
+api="${SITE_URL}/wp-json/equalify-iris/v1/progress"
+
+wpq eval 'Equalify_Iris_Settings::set_public_progress( false );' >/dev/null
+[ "$(curl -sk -o /dev/null -w '%{http_code}' "$api")" = "404" ] || fail "The progress API answered while it was off."
+
+wpq eval "Equalify_Iris_Settings::set_public_progress( true ); Equalify_Iris_Progress::save(); delete_site_transient( 'equalify_iris_progress' ); delete_site_transient( 'equalify_iris_progress_1_100' );" >/dev/null
+network="$(curl -sk "$api")"
+sites="$(curl -sk "${api}/sites")"
+wpq eval "Equalify_Iris_Settings::set_public_progress( (bool) ${progress_before:-0} );" >/dev/null
+
+[ "$(jq -r '.public_pdfs' <<<"$network")" = "$(jq '[.sites[].public_pdfs] | add' <<<"$sites")" ] \
+	&& [ "$(jq -r '.sites_counted' <<<"$network")" = "$(jq -r '.total' <<<"$sites")" ] \
+	|| fail "The progress API's network totals do not match its sites: ${network}"
+ok "the progress API is off until turned on, and its totals match its sites"
 
 # ---------------------------------------------------------------------------
 # Nothing the plugin said in debug.log.

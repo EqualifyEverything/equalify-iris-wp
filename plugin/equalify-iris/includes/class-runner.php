@@ -273,7 +273,7 @@ class Equalify_Iris_Runner {
 			update_site_option( self::LAST_RUN, time() );
 			self::forget_stale_sessions();
 			self::wake_for_moving();
-			self::check_page_limit();
+			self::check_page_limit( $deadline );
 
 			$seen = array();
 
@@ -530,24 +530,31 @@ class Equalify_Iris_Runner {
 	}
 
 	/**
-	 * Once an hour, ask Iris how many pages it will tag. When the number changes,
+	 * Once an hour, ask Iris how many pages it will tag. When the number goes up,
 	 * every site that used the plugin is made due, and tries again the PDFs Iris
 	 * refused for being too long that now fit. Nothing here assumes what the
-	 * number is, so it follows Iris whenever its limit moves.
+	 * number is, so it follows Iris whenever its limit is raised. A lower limit
+	 * is only remembered: nothing that failed could fit it.
 	 */
-	private static function check_page_limit(): void {
-		if ( (int) get_site_option( self::LIMITS_CHECKED, 0 ) > time() - HOUR_IN_SECONDS ) {
+	private static function check_page_limit( int $deadline ): void {
+		$wait = min( Equalify_Iris_API_Client::TIMEOUT_STATUS, $deadline - time() - 30 );
+
+		if ( $wait < 5 || (int) get_site_option( self::LIMITS_CHECKED, 0 ) > time() - HOUR_IN_SECONDS ) {
 			return;
 		}
 
 		update_site_option( self::LIMITS_CHECKED, time() );
 
-		$limits = Equalify_Iris_API_Client::limits();
+		$limits = Equalify_Iris_API_Client::limits( $wait );
 		$pages  = is_array( $limits ) ? (int) ( $limits['pdf']['max_pages'] ?? $limits['max_pages'] ?? 0 ) : 0;
+		$was    = Equalify_Iris_Settings::max_pages();
 
-		if ( $pages > 0 && Equalify_Iris_Settings::max_pages() !== $pages ) {
+		if ( $pages > 0 && $was !== $pages ) {
 			Equalify_Iris_Settings::set_max_pages( $pages );
-			self::wake_all( Equalify_Iris_Settings::network_auto() ? '' : self::USED );
+
+			if ( $pages > $was ) {
+				self::wake_all( Equalify_Iris_Settings::network_auto() ? '' : self::USED );
+			}
 		}
 	}
 

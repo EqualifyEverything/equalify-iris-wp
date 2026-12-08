@@ -109,6 +109,9 @@ ddev exec tail -f wp/wp-content/debug.log
 - The 60-page PDF fails with Iris's sentence about pages, refused as it is uploaded. A test site
   set up before 0.3.1 has a 30-page one, which now tags; run `./reset.sh` to get the 60-page one.
 - An editor or subscriber has no Equalify Iris menu, and a direct URL is refused.
+- Network screen, **Publish tagging progress** on: `/wp-json/equalify-iris/v1/progress` and
+  `/progress/sites` answer, logged out. Off: both are 404. (`smoke.sh` checks both, and that a PDF
+  refused for length is tried again when Iris raises its limit. It needs `jq`.)
 
 **Links**
 

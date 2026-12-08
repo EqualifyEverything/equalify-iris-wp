@@ -127,7 +127,7 @@ class Equalify_Iris_Progress {
 
 	/** @return WP_REST_Response|WP_Error */
 	public static function network() {
-		if ( ! Equalify_Iris_Settings::public_progress() ) {
+		if ( ! self::published() ) {
 			return self::off();
 		}
 
@@ -147,24 +147,31 @@ class Equalify_Iris_Progress {
 
 	/** @return WP_REST_Response|WP_Error */
 	public static function sites( WP_REST_Request $request ) {
-		if ( ! Equalify_Iris_Settings::public_progress() ) {
+		if ( ! self::published() ) {
 			return self::off();
 		}
 
 		$page     = (int) $request['page'];
 		$per_page = (int) $request['per_page'];
-		$key      = "sites:$page:$per_page";
-		$answer   = wp_cache_get( $key, 'equalify_iris_progress' );
+		$counted  = self::kept_totals()['sites_counted'];
+
+		if ( $page > 1 && ( $page - 1 ) * $per_page >= $counted ) {
+			return new WP_Error( 'rest_invalid_param', __( 'There are not that many pages of sites.', 'equalify-iris' ), array( 'status' => 400 ) );
+		}
+
+		// A site transient, not the object cache: without Redis or Memcached that is
+		// forgotten after every request, and this must not be counted on each one.
+		$key    = "equalify_iris_progress_{$page}_{$per_page}";
+		$answer = get_site_transient( $key );
 
 		if ( ! is_array( $answer ) ) {
-			$rows   = self::rows( 0, $per_page, ( $page - 1 ) * $per_page );
 			$answer = array(
 				'page'     => $page,
 				'per_page' => $per_page,
-				'total'    => self::kept_totals()['sites_counted'],
-				'sites'    => array_map( array( __CLASS__, 'shape' ), $rows ),
+				'total'    => $counted,
+				'sites'    => array_map( array( __CLASS__, 'shape' ), self::rows( 0, $per_page, ( $page - 1 ) * $per_page ) ),
 			);
-			wp_cache_set( $key, $answer, 'equalify_iris_progress', self::KEEP );
+			set_site_transient( $key, $answer, self::KEEP );
 		}
 
 		return self::reply( $answer );
@@ -172,7 +179,7 @@ class Equalify_Iris_Progress {
 
 	/** @return WP_REST_Response|WP_Error */
 	public static function site( WP_REST_Request $request ) {
-		if ( ! Equalify_Iris_Settings::public_progress() ) {
+		if ( ! self::published() ) {
 			return self::off();
 		}
 
@@ -183,6 +190,11 @@ class Equalify_Iris_Progress {
 		}
 
 		return self::reply( self::shape( $rows[0] ) );
+	}
+
+	/** A copy of the network (see Equalify_Iris_Settings::is_copy()) publishes nothing. */
+	private static function published(): bool {
+		return Equalify_Iris_Settings::public_progress() && ! Equalify_Iris_Settings::is_copy();
 	}
 
 	private static function off(): WP_Error {
@@ -280,21 +292,23 @@ class Equalify_Iris_Progress {
 			);
 		}
 
+		// From the sites with counts, not from every site: on a large network most
+		// have none, and walking `blogs` to find a page of them would read them all.
 		$sql  = "SELECT b.blog_id, b.domain, b.path, p.meta_value AS public, t.meta_value AS tagged, f.meta_value AS failed, c.meta_value AS counted
-			FROM {$wpdb->blogs} b
-			JOIN {$wpdb->blogmeta} p ON p.blog_id = b.blog_id AND p.meta_key = %s
+			FROM {$wpdb->blogmeta} p
+			JOIN {$wpdb->blogs} b ON b.blog_id = p.blog_id
 			LEFT JOIN {$wpdb->blogmeta} t ON t.blog_id = b.blog_id AND t.meta_key = %s
 			LEFT JOIN {$wpdb->blogmeta} f ON f.blog_id = b.blog_id AND f.meta_key = %s
 			LEFT JOIN {$wpdb->blogmeta} c ON c.blog_id = b.blog_id AND c.meta_key = %s
-			WHERE b.site_id = %d AND b.deleted = 0 AND b.archived = 0 AND b.spam = 0";
-		$args = array( self::PUBLIC, self::TAGGED, self::FAILED, self::COUNTED, get_current_network_id() );
+			WHERE p.meta_key = %s AND b.site_id = %d AND b.deleted = 0 AND b.archived = 0 AND b.spam = 0";
+		$args = array( self::TAGGED, self::FAILED, self::COUNTED, self::PUBLIC, get_current_network_id() );
 
 		if ( $only ) {
 			$sql   .= ' AND b.blog_id = %d';
 			$args[] = $only;
 		}
 
-		$sql   .= ' ORDER BY b.blog_id LIMIT %d OFFSET %d';
+		$sql   .= ' ORDER BY p.blog_id LIMIT %d OFFSET %d';
 		$args[] = $limit;
 		$args[] = $offset;
 

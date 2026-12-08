@@ -143,7 +143,9 @@ Once an hour the job asks Iris (`/limits`) how many pages it will tag, and keeps
 `equalify_iris_max_pages`. When the number changes, every site that used the plugin is made due.
 Each one, once per new limit (`equalify_iris_pages_seen`), re-queues the failed PDFs whose saved
 error is Iris's "This PDF has N pages; the maximum supported is M" sentence with N now within the
-limit. Nothing assumes what the limit is, so it follows Iris whichever way it moves.
+limit, 50 at a time and stopping at the run's deadline (`equalify_iris_pages_after` keeps its
+place). Nothing assumes what the limit is, so it follows Iris each time it is raised; a lower limit
+is only remembered.
 
 ## Where things are stored
 
@@ -176,7 +178,7 @@ failed to write, so it waits an hour), `equalify_iris_moved` (it has no 0.2.x co
 `equalify_iris_indexed` (how far through the content
 it has read), `equalify_iris_places_stale`, `equalify_iris_profile` (its public types, taxonomies
 and sidebars), `equalify_iris_scanned` (see below), and `equalify_iris_pages_seen` (the page limit
-it last retried too-long PDFs for).
+it last retried too-long PDFs for), and `equalify_iris_pages_after` (how far it got).
 
 **Per site, in the network's `blogmeta`**: `equalify_iris_due` (when the job next needs it),
 `equalify_iris_auto` (its admin turned automatic tagging on), `equalify_iris_used` (it has data
@@ -205,13 +207,16 @@ three answer 404. Nobody needs to log in.
 | `GET /wp-json/equalify-iris/v1/progress/sites?page=1&per_page=100` | `page`, `per_page`, `total`, and `sites`: each with `id`, `url`, `public_pdfs`, `tagged`, `failed`, `percent_tagged`, `counted_at` |
 | `GET /wp-json/equalify-iris/v1/progress/sites/<id>` | One site, as above, or 404 if it has no counts |
 
-`percent_tagged` is `null` when there are no public PDFs. Answers are kept for five minutes, and
-say so in `Cache-Control` so a CDN can keep them too.
+`percent_tagged` is `null` when there are no public PDFs. A page past the last is a 400. Answers
+are kept for five minutes in site transients (so without Redis or Memcached too), and say so in
+`Cache-Control` so a CDN can keep them as well. A staging copy of the network (see below)
+publishes nothing.
 
 The counts are not taken on request: on 100,000 sites that would be 100,000 queries. A site's
 counts are saved in blogmeta whenever they can have changed: after the job works on the site, and
 at the end of any request in which one of its PDFs changed status. The network total is one query
-over blogmeta. A site that has never used the plugin has no counts, and is left out;
+over blogmeta, and a page of sites is one query that starts from the sites with counts. A site
+that has never used the plugin has no counts, and is left out;
 `sites_counted` against `sites` says how many are in. Sites marked deleted, archived or spam are
 left out of both.
 
