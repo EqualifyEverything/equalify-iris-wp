@@ -36,7 +36,7 @@ resolves one level deep.
 | --- | --- | --- |
 | Documents | published | Two PDFs, plus a PDF on another domain that must never be touched |
 | Linked Twice | published | The same PDF twice, so both links have to switch |
-| A Very Long Manual | published | A 30-page PDF, refused by Iris (and the mock) at upload |
+| A Very Long Manual | published | A 60-page PDF, refused by Iris (and the mock) at upload |
 | Draft Page | draft | Its PDF must not be listed until the page is published |
 | Private Page | private | Its PDF must never be listed |
 
@@ -106,7 +106,8 @@ ddev exec tail -f wp/wp-content/debug.log
   original back at that address.
 - Media → Library, list view: the Equalify Iris column says which PDFs are tagged. A PDF's details
   (grid view, or its edit screen) say the same.
-- The 30-page PDF fails with Iris's sentence about pages, refused as it is uploaded.
+- The 60-page PDF fails with Iris's sentence about pages, refused as it is uploaded. A test site
+  set up before 0.3.1 has a 30-page one, which now tags; run `./reset.sh` to get the 60-page one.
 - An editor or subscriber has no Equalify Iris menu, and a direct URL is refused.
 
 **Links**

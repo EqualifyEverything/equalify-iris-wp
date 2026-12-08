@@ -8,7 +8,7 @@
  *
  * Iris does, properly, with a real PDF parser, the moment the file arrives: a PDF
  * over its limit is answered at once with a 400 and Iris's own sentence ("This
- * PDF has 30 pages; the maximum supported is 25. Please split it."), before any
+ * PDF has 60 pages; the maximum supported is 50. Please split it."), before any
  * session, conversion or GitHub issue exists. The tagger records that as a
  * failure like any other refusal. Guessing here from the raw bytes, without a
  * parser, could refuse a short PDF that Iris would have tagged.

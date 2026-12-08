@@ -127,7 +127,7 @@ website almost always has the empty or broken tags an authoring tool added on ex
 | What happened | What the plugin does |
 | --- | --- |
 | Over 50 MB | Failed before upload, with the reason |
-| Over 25 pages | Refused by Iris as soon as it arrives (400), before converting anything; failed, with Iris's sentence |
+| Over 50 pages | Refused by Iris as soon as it arrives (400), before converting anything; failed, with Iris's sentence |
 | Iris refused it: not a PDF, encrypted, no tagger (400, 413, 422, `no_source_pdf`, `tagged_pdf_unavailable`) | Failed, with Iris's own sentence |
 | Iris will not let the network in: no token, or the wrong one (401, 403) | Nothing sent for 15 minutes or until the settings are saved; both screens say why; the PDF loses nothing |
 | What came back is not a whole PDF, or is far bigger than the original | Tries again, or fails when it is too big |

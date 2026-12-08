@@ -10,9 +10,8 @@
  *
  * WHAT IT IS GOOD FOR AND WHAT IT IS NOT
  *
- * These PDFs have real page objects and real text, which is exactly what the plugin's
- * page counter reads, so they are perfect for testing discovery, page counting, the
- * 25-page rule, and the whole queue.
+ * These PDFs have real page objects and real text, which is what Iris (and the mock) count,
+ * so they are perfect for testing discovery, Iris's 50-page rule, and the whole queue.
  *
  * They are NOT good conversions. Equalify Iris will make something dull out of them,
  * because there is nothing in them but a heading and some lines. To test the quality
@@ -25,7 +24,7 @@
  * EXAMPLES
  *
  *     php make-sample-pdf.php short.pdf 3 "Accessibility Report"
- *     php make-sample-pdf.php long.pdf 30 "Too Long To Convert"
+ *     php make-sample-pdf.php long.pdf 60 "Too Long To Convert"
  */
 
 // phpcs:disable WordPress.Security.EscapeOutput, WordPress.PHP.DevelopmentFunctions

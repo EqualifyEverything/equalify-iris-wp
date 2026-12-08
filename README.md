@@ -142,7 +142,7 @@ quicker: a run reads roughly 20 seconds' worth of posts on each site before movi
   switches that turn automatic tagging on.
 - **The deployment you point it at is trusted.** Its tagged PDFs are served in place of the
   originals. The API address must use https.
-- **PDFs over 25 pages or 50 MB are not tagged.** The plugin checks the size before uploading;
+- **PDFs over 50 pages or 50 MB are not tagged.** The plugin checks the size before uploading;
   Iris checks the pages the moment the file arrives, before it converts anything or files an
   issue. Either way the screen says why.
 - **Iris hands back a tagged PDF in a single request that can take minutes.** A run waits as long
