@@ -24,7 +24,7 @@
  * EXAMPLES
  *
  *     php make-sample-pdf.php short.pdf 3 "Accessibility Report"
- *     php make-sample-pdf.php long.pdf 30 "Too Long To Convert"
+ *     php make-sample-pdf.php long.pdf 60 "Too Long To Convert"
  */
 
 // phpcs:disable WordPress.Security.EscapeOutput, WordPress.PHP.DevelopmentFunctions
