@@ -8,6 +8,7 @@
  *   Equalify_Iris_Tagger     one site's share of the background job       (every site)
  *   Equalify_Iris_Runner     the background job, for the whole network
  *   Equalify_Iris_Links      gives PDF links a new address when tagged    (front end)
+ *   Equalify_Iris_Progress   tagging progress, for a public API            (REST)
  *   Equalify_Iris_Admin      the Equalify Iris screens and the notice     (admin)
  *   Equalify_Iris_Media      what the media library says about each PDF   (admin)
  *   Equalify_Iris_CLI        `wp equalify-iris`                           (WP-CLI)
@@ -26,6 +27,7 @@ class Equalify_Iris_Plugin {
 		Equalify_Iris_Tagger::init();
 		Equalify_Iris_Runner::init();
 		Equalify_Iris_Links::init();
+		Equalify_Iris_Progress::init();
 
 		if ( is_admin() ) {
 			Equalify_Iris_Admin::init();

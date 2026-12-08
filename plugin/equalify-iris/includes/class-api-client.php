@@ -238,8 +238,11 @@ class Equalify_Iris_API_Client {
 	// Asking about the deployment
 	// -----------------------------------------------------------------------
 
-	/** @return array|WP_Error GET /limits, which includes `tagged_pdf: bool`. */
-	public static function limits() {
+	/**
+	 * @param int $timeout Seconds to wait; less than TIMEOUT_STATUS inside a run.
+	 * @return array|WP_Error GET /limits, which includes `tagged_pdf: bool` and `max_pages`.
+	 */
+	public static function limits( int $timeout = self::TIMEOUT_STATUS ) {
 		$insecure = self::insecure();
 
 		if ( $insecure ) {
@@ -250,7 +253,7 @@ class Equalify_Iris_API_Client {
 			wp_remote_get(
 				self::url( '/limits' ),
 				array(
-					'timeout' => self::TIMEOUT_STATUS,
+					'timeout' => $timeout,
 					'headers' => array( 'Accept' => 'application/json' ),
 				)
 			)

@@ -137,7 +137,15 @@ website almost always has the empty or broken tags an authoring tool added on ex
 | Iris took longer than the run could wait for the tagged PDF | Tries again next run, 3 times, then failed |
 | Iris forgot the session (404) | Uploads it again |
 
-A failed PDF stays failed until someone chooses **Send to Iris for Tagging** again.
+A failed PDF stays failed until someone chooses **Send to Iris for Tagging** again, with one
+exception: **PDFs Iris refused for having too many pages are tried again when Iris's limit goes up.**
+Once an hour the job asks Iris (`/limits`) how many pages it will tag, and keeps the answer in
+`equalify_iris_max_pages`. When the number changes, every site that used the plugin is made due.
+Each one, once per new limit (`equalify_iris_pages_seen`), re-queues the failed PDFs whose saved
+error is Iris's "This PDF has N pages; the maximum supported is M" sentence with N now within the
+limit, 50 at a time and stopping at the run's deadline (`equalify_iris_pages_after` keeps its
+place). Nothing assumes what the limit is, so it follows Iris each time it is raised; a lower limit
+is only remembered.
 
 ## Where things are stored
 
@@ -169,18 +177,48 @@ entries point at `-accessible.pdf` until moved), `equalify_iris_move_paused` (mo
 failed to write, so it waits an hour), `equalify_iris_moved` (it has no 0.2.x copies left),
 `equalify_iris_indexed` (how far through the content
 it has read), `equalify_iris_places_stale`, `equalify_iris_profile` (its public types, taxonomies
-and sidebars), and `equalify_iris_scanned` (see below).
+and sidebars), `equalify_iris_scanned` (see below), and `equalify_iris_pages_seen` (the page limit
+it last retried too-long PDFs for), and `equalify_iris_pages_after` (how far it got).
 
 **Per site, in the network's `blogmeta`**: `equalify_iris_due` (when the job next needs it),
-`equalify_iris_auto` (its admin turned automatic tagging on), and `equalify_iris_used` (it has data
-for uninstall to clean up).
+`equalify_iris_auto` (its admin turned automatic tagging on), `equalify_iris_used` (it has data
+for uninstall to clean up), and `equalify_iris_public`, `equalify_iris_tagged`,
+`equalify_iris_failed` and `equalify_iris_counted` (its PDF counts for the public progress API, and
+when they were taken; see below).
 
 **Per network** (site options): `equalify_iris_api_url`, `equalify_iris_api_token`,
 `equalify_iris_network_auto`, `equalify_iris_generation`, `equalify_iris_read_generation`,
 `equalify_iris_lock`, `equalify_iris_last_run`, `equalify_iris_at_iris`, `equalify_iris_refused`, and
 `equalify_iris_home` (the address and environment type the job runs on; see below), and
-`equalify_iris_moving` (set on this version's first run, which makes every site that
-used the plugin due once, to move its old copies).
+`equalify_iris_moving` (set on 0.3.0's first run, which makes every site that
+used the plugin due once, to move its old copies), `equalify_iris_max_pages` and
+`equalify_iris_limits_checked` (Iris's page limit, and when it was last asked), and
+`equalify_iris_public_progress` (the switch for the progress API).
+
+### The progress API
+
+For a dashboard: how many of the network's public PDFs, and each site's, Iris has tagged. Off
+until a super admin turns on **Publish tagging progress** on the network screen; until then all
+three answer 404. Nobody needs to log in.
+
+| Request | Answer |
+| --- | --- |
+| `GET /wp-json/equalify-iris/v1/progress` | `sites`, `sites_counted`, `public_pdfs`, `tagged`, `failed`, `percent_tagged` for the network |
+| `GET /wp-json/equalify-iris/v1/progress/sites?page=1` (100 sites a page) | `page`, `per_page`, `total`, and `sites`: each with `id`, `url`, `public_pdfs`, `tagged`, `failed`, `percent_tagged`, `counted_at` |
+| `GET /wp-json/equalify-iris/v1/progress/sites/<id>` | One site, as above, or 404 if it has no counts |
+
+`percent_tagged` is `null` when there are no public PDFs. A page past the last is a 400. Answers
+are kept for five minutes in site transients (so without Redis or Memcached too), and say so in
+`Cache-Control` so a CDN can keep them as well. A staging copy of the network (see below)
+publishes nothing.
+
+The counts are not taken on request: on 100,000 sites that would be 100,000 queries. A site's
+counts are saved in blogmeta whenever they can have changed: after the job works on the site, and
+at the end of any request in which one of its PDFs changed status. The network total is one query
+over blogmeta, and a page of sites is one query that starts from the sites with counts. A site
+that has never used the plugin has no counts, and is left out;
+`sites_counted` against `sites` says how many are in. Sites marked deleted, archived or spam are
+left out of both.
 
 ### Turning automatic tagging on for a thousand sites
 
@@ -262,6 +300,7 @@ includes/class-discovery.php   Which PDFs are linked from something visitors can
 includes/class-tagger.php      The status of each PDF, and one site's turn of the job
 includes/class-runner.php      The network's background job: which sites, how long, how many at Iris
 includes/class-links.php       The front-end link swap
+includes/class-progress.php    The counts kept for, and served by, the progress API
 includes/class-cli.php         wp equalify-iris
 admin/class-admin.php          Both Equalify Iris screens, their actions, and the dashboard notice
 admin/class-list-table.php     The list of a site's public PDFs
@@ -274,6 +313,9 @@ admin/class-media.php          The media library's Equalify Iris column and atta
   `manage_options`; the network screen and its actions need `manage_network_options`.
 - A PDF is checked for being public when it is queued and again just before it is uploaded.
 - The token field is a password field and is never echoed back.
+- The progress API is the only thing anyone can read without logging in, and only when a super
+  admin turns it on. It gives counts and site addresses, never PDF names, and takes nothing but a
+  page number and a site ID.
 - The kept original is a plain file, not an attachment, so it is never itself listed or queued.
 - Every kept-original path read from post meta must end in `-iris-original.pdf` (or 0.2.x's
   `-accessible.pdf`) and resolve inside the uploads folder before it is renamed or deleted.

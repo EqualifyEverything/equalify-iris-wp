@@ -553,6 +553,24 @@ class Equalify_Iris_Admin {
 						</td>
 					</tr>
 					<tr>
+						<th scope="row"><?php esc_html_e( 'Tagging progress', 'equalify-iris' ); ?></th>
+						<td>
+							<label>
+								<input type="checkbox" name="public_progress" value="1" <?php checked( Equalify_Iris_Settings::public_progress() ); ?> aria-describedby="equalify-iris-progress-help">
+								<?php esc_html_e( 'Publish tagging progress', 'equalify-iris' ); ?>
+							</label>
+							<p class="description" id="equalify-iris-progress-help">
+								<?php
+								printf(
+									/* translators: %s: the API address. */
+									esc_html__( 'Anyone can then see, without logging in, how many public PDFs each site has and how many are tagged, at %s. Sites are listed by address. Updated every five minutes.', 'equalify-iris' ),
+									'<code>' . esc_html( rest_url( Equalify_Iris_Progress::NAMESPACE . '/progress' ) ) . '</code>'
+								);
+								?>
+							</p>
+						</td>
+					</tr>
+					<tr>
 						<th scope="row"><label for="equalify-iris-api-url"><?php esc_html_e( 'API address', 'equalify-iris' ); ?></label></th>
 						<td>
 							<input type="url" class="regular-text code" id="equalify-iris-api-url" name="api_url" value="<?php echo esc_attr( Equalify_Iris_Settings::api_url() ); ?>" aria-describedby="equalify-iris-api-url-help">
@@ -848,6 +866,7 @@ class Equalify_Iris_Admin {
 		}
 
 		Equalify_Iris_Settings::set_network_auto( ! empty( $_POST['network_auto'] ) );
+		Equalify_Iris_Settings::set_public_progress( ! empty( $_POST['public_progress'] ) );
 
 		$back = self::network_page_url();
 
